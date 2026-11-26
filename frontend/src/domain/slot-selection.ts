@@ -1,6 +1,8 @@
 /**
- * Seleção de um intervalo contínuo na grade: o primeiro clique marca o início (meia hora),
- * o segundo, num horário depois dele, estende até ali. Nunca atravessa um horário ocupado.
+ * Seleção de um intervalo contínuo na grade: o primeiro clique marca meia hora; os seguintes,
+ * fora da seleção, estendem até ali para baixo ou para cima, inclusive quando a seleção já veio
+ * pronta da URL. Clicar dentro dela volta para aquele bloco (e, de novo, limpa). Nunca
+ * atravessa um horário ocupado: nesse caso recomeça no bloco clicado.
  */
 import { campusTime } from '@/domain/schedule';
 import type { SlotRead } from '@/lib/api/types';
@@ -21,23 +23,26 @@ export function selectSlot(
   index: number,
 ): SlotRange | null {
   if (slots[index]?.status !== 'LIVRE') return current;
-  if (current && current.start === current.end) {
-    if (index === current.start) return null;
-    if (index > current.start && allFree(slots, current.start, index)) {
-      return { start: current.start, end: index };
-    }
+  if (current && isSelected(current, index)) {
+    return current.start === current.end ? null : { start: index, end: index };
   }
+  const extended = current && extendTo(current, index);
+  if (extended && allFree(slots, extended.start, extended.end)) return extended;
   return { start: index, end: index };
 }
 
-/** O segundo clique estenderia a seleção além da duração máxima (em blocos de 30 min). */
+/** A seleção esticada até `index`, para baixo ou para cima. */
+function extendTo(current: SlotRange, index: number): SlotRange {
+  return index > current.end
+    ? { start: current.start, end: index }
+    : { start: index, end: current.end };
+}
+
+/** O clique estenderia a seleção além da duração máxima (em blocos de 30 min). */
 export function wouldExceed(current: SlotRange | null, index: number, maxSlots: number): boolean {
-  return (
-    current !== null &&
-    current.start === current.end &&
-    index > current.start &&
-    index - current.start + 1 > maxSlots
-  );
+  if (current === null || isSelected(current, index)) return false;
+  const { start, end } = extendTo(current, index);
+  return end - start + 1 > maxSlots;
 }
 
 export function isSelected(range: SlotRange | null, index: number): boolean {

@@ -137,7 +137,7 @@ function DayAvailability({
         Horários
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2, maxWidth: '65ch' }}>
-        Toque no horário de início e depois no de fim. Cada bloco tem 30 minutos.
+        Toque no primeiro e no último horário, em qualquer ordem. Cada bloco tem 30 minutos.
       </Typography>
       <Box sx={{ mb: 2 }}>
         <DayPicker value={date} onChange={setDate} max={maxDate} />

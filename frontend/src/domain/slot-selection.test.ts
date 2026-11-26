@@ -5,6 +5,7 @@ import {
   rangeFromTimes,
   selectedInterval,
   selectSlot,
+  wouldExceed,
 } from '@/domain/slot-selection';
 import type { SlotRead } from '@/lib/api/types';
 import { buildAvailability } from '@/test/catalog';
@@ -18,16 +19,34 @@ function slots(overrides: Record<string, Partial<SlotRead>> = {}): SlotRead[] {
 describe('slot selection', () => {
   const free = slots();
 
-  it('starts, extends and resets the interval', () => {
+  it('starts, extends and clears the interval', () => {
     const first = selectSlot(free, null, 4);
     expect(first).toEqual({ start: 4, end: 4 });
     const extended = selectSlot(free, first, 6);
     expect(extended).toEqual({ start: 4, end: 6 });
-    expect(selectSlot(free, extended, 1)).toEqual({ start: 1, end: 1 });
+    expect(selectSlot(free, first, 4)).toBeNull();
   });
 
-  it('restarts when the second click is before the first', () => {
-    expect(selectSlot(free, { start: 6, end: 6 }, 2)).toEqual({ start: 2, end: 2 });
+  it('keeps extending with every click, downwards and upwards', () => {
+    // Uma hora pronta, como chega do quadro ou da busca.
+    const hour = { start: 4, end: 5 };
+    expect(selectSlot(free, hour, 9)).toEqual({ start: 4, end: 9 });
+    expect(selectSlot(free, hour, 1)).toEqual({ start: 1, end: 5 });
+    expect(selectSlot(free, { start: 6, end: 6 }, 2)).toEqual({ start: 2, end: 6 });
+  });
+
+  it('a click inside the selection goes back to that half hour', () => {
+    expect(selectSlot(free, { start: 4, end: 9 }, 6)).toEqual({ start: 6, end: 6 });
+  });
+
+  it('stops at the maximum duration in both directions', () => {
+    // Limite de 8 blocos (4h).
+    const hour = { start: 4, end: 5 };
+    expect(wouldExceed(hour, 11, 8)).toBe(false);
+    expect(wouldExceed(hour, 12, 8)).toBe(true);
+    expect(wouldExceed({ start: 10, end: 11 }, 4, 8)).toBe(false);
+    expect(wouldExceed({ start: 10, end: 11 }, 3, 8)).toBe(true);
+    expect(wouldExceed(hour, 5, 8)).toBe(false);
   });
 
   it('ignores busy slots and never crosses them', () => {
@@ -36,6 +55,7 @@ describe('slot selection', () => {
     expect(selectSlot(busy, null, 4)).toBeNull();
     expect(selectSlot(busy, { start: 2, end: 2 }, 4)).toEqual({ start: 2, end: 2 });
     expect(selectSlot(busy, { start: 2, end: 2 }, 6)).toEqual({ start: 6, end: 6 });
+    expect(selectSlot(busy, { start: 6, end: 6 }, 2)).toEqual({ start: 2, end: 2 });
   });
 
   it('reads an interval from HH:mm only while it is still free', () => {
