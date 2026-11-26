@@ -1,3 +1,4 @@
+import BlockSharp from '@mui/icons-material/BlockSharp';
 import CheckSharp from '@mui/icons-material/CheckSharp';
 import EventBusySharp from '@mui/icons-material/EventBusySharp';
 import HistorySharp from '@mui/icons-material/HistorySharp';
@@ -8,7 +9,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
-import { isSelected, type SlotRange } from '@/domain/slot-selection';
+import { isSelected, wouldExceed, type SlotRange } from '@/domain/slot-selection';
 import { campusTime } from '@/domain/schedule';
 import type { SlotRead } from '@/lib/api/types';
 import { busyPattern } from '@/theme/patterns';
@@ -20,7 +21,15 @@ interface SlotView {
   sx: object;
 }
 
-function view(slot: SlotRead, selected: boolean): SlotView {
+function view(slot: SlotRead, selected: boolean, overLimit: string | null): SlotView {
+  if (overLimit) {
+    // Livre, mas a seleção passaria da duração máxima: o clique só explica o limite.
+    return {
+      label: `Livre · passa de ${overLimit}`,
+      icon: <BlockSharp sx={{ fontSize: 20 }} aria-hidden />,
+      sx: { backgroundColor: colors.surface, color: colors.inkMuted, cursor: 'not-allowed' },
+    };
+  }
   if (selected) {
     return {
       label: 'Selecionado',
@@ -66,23 +75,28 @@ interface SlotGridProps {
   slots: readonly SlotRead[];
   selection: SlotRange | null;
   onSelect: (index: number) => void;
+  /** Duração máxima em blocos de 30 minutos e o seu rótulo ("4h"). */
+  slotLimit: number;
+  limitLabel: string;
 }
 
 /** Grade do dia em blocos de 30 minutos. Só os livres são clicáveis. */
-export function SlotGrid({ slots, selection, onSelect }: SlotGridProps) {
+export function SlotGrid({ slots, selection, onSelect, slotLimit, limitLabel }: SlotGridProps) {
   return (
     <Box component="ul" aria-label="Horários do dia" sx={{ m: 0, p: 0, listStyle: 'none' }}>
       {slots.map((slot, index) => {
         const selected = isSelected(selection, index);
-        const { label, icon, sx } = view(slot, selected);
+        const free = slot.status === 'LIVRE';
+        const overLimit = free && wouldExceed(selection, index, slotLimit) ? limitLabel : null;
+        const { label, icon, sx } = view(slot, selected, overLimit);
         const start = campusTime(slot.inicio);
         const end = campusTime(slot.fim);
-        const free = slot.status === 'LIVRE';
         return (
           <li key={slot.inicio}>
             <ButtonBase
               onClick={() => onSelect(index)}
               disabled={!free}
+              aria-disabled={overLimit ? true : undefined}
               aria-pressed={free ? selected : undefined}
               aria-label={`${start} às ${end}, ${label.toLowerCase()}`}
               sx={{

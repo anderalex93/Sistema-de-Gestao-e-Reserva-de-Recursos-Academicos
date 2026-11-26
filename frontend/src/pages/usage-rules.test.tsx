@@ -16,8 +16,17 @@ describe('usage rules (#28) in the interface', () => {
     const { user } = renderRoute(`/recursos/204?data=${nextWeekday()}`);
     const slots = await screen.findByRole('list', { name: 'Horários do dia' });
 
+    expect(screen.getByText(/cada reserva pode ter no máximo 4h/)).toBeVisible();
     await user.click(within(slots).getByRole('button', { name: /^08:00 às 08:30/ }));
-    await user.click(within(slots).getByRole('button', { name: /^12:00 às 12:30/ }));
+    // Os horários que passariam do limite avisam antes do clique.
+    const tooFar = within(slots).getByRole('button', {
+      name: '12:00 às 12:30, livre · passa de 4h',
+    });
+    expect(tooFar).toHaveAttribute('aria-disabled', 'true');
+    expect(
+      within(slots).getByRole('button', { name: '11:30 às 12:00, livre' }),
+    ).not.toHaveAttribute('aria-disabled');
+    await user.click(tooFar);
 
     expect(screen.getByText('Cada reserva pode ter no máximo 4h.')).toBeInTheDocument();
     expect(within(slots).getAllByRole('button', { pressed: true })).toHaveLength(1);

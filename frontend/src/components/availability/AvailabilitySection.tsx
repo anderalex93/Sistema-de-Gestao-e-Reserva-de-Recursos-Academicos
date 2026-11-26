@@ -116,6 +116,9 @@ function DayAvailability({
         <Typography variant="body2" color="text.secondary">
           {dayLabel(date)} · {resourceName}
         </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Máximo de {durationLabel(maxMinutes)} por reserva.
+        </Typography>
       </Box>
       <Stack
         direction="row"
@@ -137,7 +140,11 @@ function DayAvailability({
         Horários
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2, maxWidth: '65ch' }}>
-        Toque no primeiro e no último horário, em qualquer ordem. Cada bloco tem 30 minutos.
+        Toque no primeiro e no último horário, em qualquer ordem. Cada bloco tem 30 minutos e{' '}
+        <Box component="strong" sx={{ color: 'text.primary' }}>
+          cada reserva pode ter no máximo {durationLabel(maxMinutes)}
+        </Box>
+        .
       </Typography>
       <Box sx={{ mb: 2 }}>
         <DayPicker value={date} onChange={setDate} max={maxDate} />
@@ -173,7 +180,13 @@ function DayAvailability({
               <Typography>O campus não abre neste dia. Escolha outra data.</Typography>
             </Box>
           ) : (
-            <SlotGrid slots={slots} selection={selection} onSelect={select} />
+            <SlotGrid
+              slots={slots}
+              selection={selection}
+              onSelect={select}
+              slotLimit={slotLimit}
+              limitLabel={durationLabel(maxMinutes)}
+            />
           )}
         </Box>
 
@@ -189,9 +202,14 @@ function DayAvailability({
             }}
           >
             {summary ?? (
-              <Typography color="text.secondary">
-                Escolha um horário livre na grade para ver o resumo.
-              </Typography>
+              <>
+                <Typography color="text.secondary">
+                  Escolha um horário livre na grade para ver o resumo.
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  Máximo de {durationLabel(maxMinutes)} por reserva.
+                </Typography>
+              </>
             )}
           </Box>
         )}
