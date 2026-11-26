@@ -36,6 +36,18 @@ describe('AppLayout', () => {
     ).toEqual(['Início', 'Reservar', 'Reservas', 'Conta']);
   });
 
+  it('gives administrators a way to the administration on mobile', async () => {
+    renderRoute('/', { user: adminUser });
+    await screen.findByRole('heading', { level: 1, name: 'Início' });
+
+    const nav = screen.getByRole('navigation', { name: 'Navegação inferior' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Início', 'Reservar', 'Reservas', 'Admin', 'Conta']);
+  });
+
   it('navigates between pages through the menu', async () => {
     const { user } = renderRoute('/');
     await screen.findByRole('heading', { level: 1, name: 'Início' });

@@ -127,13 +127,16 @@ const bottomLinkSx = {
 } as const;
 
 function BottomNav() {
+  const { user } = useAuth();
+  const items =
+    user?.perfil === 'ADMIN' ? [...primaryNav, adminNav, accountNav] : [...primaryNav, accountNav];
   return (
     <Box
       component="nav"
       aria-label="Navegação inferior"
       sx={{
         display: { xs: 'grid', md: 'none' },
-        gridTemplateColumns: 'repeat(4, 1fr)',
+        gridTemplateColumns: `repeat(${items.length}, 1fr)`,
         position: 'fixed',
         insetInline: 0,
         bottom: 0,
@@ -143,7 +146,7 @@ function BottomNav() {
         borderTop: `1px solid ${colors.line}`,
       }}
     >
-      {[...primaryNav, accountNav].map((item) => {
+      {items.map((item) => {
         const Icon = item.icon;
         return (
           <Box key={item.to} component={NavLink} to={item.to} end={item.end} sx={bottomLinkSx}>
