@@ -7,7 +7,7 @@ Sistema de gestão e reserva de recursos acadêmicos do Centro Universitário M�
 Alunos, professores e a equipe administrativa reservam salas de estudo, laboratórios, auditório e
 equipamentos pelo celular, sem planilha, sem fila e sem conflito de horário.
 
-Projeto Integrador I · Análise e Desenvolvimento de Sistemas / Engenharia da Computação · 2026
+Projeto Integrador I · Engenharia da Computação, 10º período · Centro Universitário Mário Pontes Jucá (UMJ) · 2026
 
 <p>
   <img src="docs/manual/03-busca-resultados.png" width="240" alt="Busca no celular com filtros e a lista de salas encontradas">
