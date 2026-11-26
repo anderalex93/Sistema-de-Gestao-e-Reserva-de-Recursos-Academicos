@@ -411,9 +411,9 @@ export default function AdminSettingsPage() {
   return (
     <>
       <PageHeader
-        title="Configurações"
-        description="Horário do campus e regras que valem para todas as reservas."
-        breadcrumbs={[{ label: 'Administração', to: paths.admin }, { label: 'Configurações' }]}
+        title="Horários e regras"
+        description="Quando o campus abre em cada dia da semana e as regras das reservas. Vale para todas as salas e começa a valer assim que você salvar."
+        breadcrumbs={[{ label: 'Administração', to: paths.admin }, { label: 'Horários e regras' }]}
       />
       {failure ? (
         <LoadError error={failure} onRetry={() => void query.refetch()} />

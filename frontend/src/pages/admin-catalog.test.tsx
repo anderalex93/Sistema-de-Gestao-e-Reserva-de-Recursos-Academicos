@@ -116,6 +116,15 @@ describe('admin resources', () => {
     );
   });
 
+  it('opens the new resource form from the admin shortcut', async () => {
+    serveCatalog();
+    const { user, router } = renderRoute('/admin/recursos?novo=1', { user: adminUser });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Novo recurso' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+  });
+
   it('creates a resource that the list shows right away', async () => {
     let created: unknown = null;
     serveCatalog(() => (created ? [sala, buildResource({ id: 305, nome: 'Sala 305' })] : [sala]));
@@ -400,11 +409,11 @@ describe('admin buildings and features', () => {
   it('links the catalog sections from the admin hub', async () => {
     renderRoute('/admin', { user: adminUser });
 
-    expect(await screen.findByRole('link', { name: /Recursos/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /^Salas e equipamentos/ })).toHaveAttribute(
       'href',
       '/admin/recursos',
     );
-    expect(screen.getByRole('link', { name: /Blocos e características/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Blocos e características/ })).toHaveAttribute(
       'href',
       '/admin/blocos',
     );

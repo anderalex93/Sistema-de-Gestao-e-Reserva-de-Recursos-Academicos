@@ -13,6 +13,7 @@ import TablePagination from '@mui/material/TablePagination';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useId, useState, type ReactNode } from 'react';
+import { Link as RouterLink, useSearchParams } from 'react-router';
 
 import { RemovalDialog } from '@/components/admin/RemovalDialog';
 import { ResourceFormDialog } from '@/components/admin/ResourceFormDialog';
@@ -64,8 +65,15 @@ export default function AdminResourcesPage() {
   const [situation, setSituation] = useState<Situation>(ANY);
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(20);
-  // `undefined`: nenhum formulário aberto; `null`: recurso novo.
-  const [editing, setEditing] = useState<ResourceAdminRead | null | undefined>(undefined);
+  // `undefined`: nenhum formulário aberto; `null`: recurso novo (também pelo atalho `?novo=1`).
+  const [urlParams, setUrlParams] = useSearchParams();
+  const [editing, setEditing] = useState<ResourceAdminRead | null | undefined>(() =>
+    urlParams.has('novo') ? null : undefined,
+  );
+  const closeForm = () => {
+    setEditing(undefined);
+    if (urlParams.has('novo')) setUrlParams({}, { replace: true });
+  };
   const [removing, setRemoving] = useState<ResourceAdminRead | null>(null);
   const busca = useDebouncedValue(search.trim());
 
@@ -113,9 +121,12 @@ export default function AdminResourcesPage() {
   return (
     <>
       <PageHeader
-        title="Recursos"
-        description="Salas, laboratórios, auditórios e equipamentos que podem ser reservados."
-        breadcrumbs={[{ label: 'Administração', to: paths.admin }, { label: 'Recursos' }]}
+        title="Salas e equipamentos"
+        description="Salas, laboratórios, auditórios e equipamentos que podem ser reservados. Use Editar para mudar os dados e QR da porta para imprimir o código de check-in."
+        breadcrumbs={[
+          { label: 'Administração', to: paths.admin },
+          { label: 'Salas e equipamentos' },
+        ]}
         actions={
           <Button
             variant="contained"
@@ -127,6 +138,13 @@ export default function AdminResourcesPage() {
           </Button>
         }
       />
+
+      <Typography color="text.secondary" sx={{ mb: 2, maxWidth: '70ch' }}>
+        Todas as salas seguem o horário de funcionamento do campus.{' '}
+        <Box component={RouterLink} to={paths.adminSettings} sx={{ color: 'primary.main' }}>
+          Mudar o horário de funcionamento
+        </Box>
+      </Typography>
 
       <Box
         sx={{
@@ -250,7 +268,7 @@ export default function AdminResourcesPage() {
           resource={editing}
           buildings={buildings.data}
           features={features.data}
-          onClose={() => setEditing(undefined)}
+          onClose={closeForm}
         />
       )}
 

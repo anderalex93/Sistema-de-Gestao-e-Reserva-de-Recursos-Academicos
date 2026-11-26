@@ -103,7 +103,7 @@ export default function AdminResourceQrPage() {
   const resource = query.data;
   const breadcrumbs = [
     { label: 'Administração', to: paths.admin },
-    { label: 'Recursos', to: paths.adminResources },
+    { label: 'Salas e equipamentos', to: paths.adminResources },
     { label: resource?.nome ?? 'QR da porta' },
   ];
 

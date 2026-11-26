@@ -157,7 +157,7 @@ describe('admin settings', () => {
   it('is listed in the administration and only for administrators', async () => {
     serveSettings();
     renderRoute('/admin', { user: adminUser });
-    expect(await screen.findByRole('link', { name: /^Configurações/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /^Horários e regras/ })).toHaveAttribute(
       'href',
       '/admin/configuracoes',
     );
