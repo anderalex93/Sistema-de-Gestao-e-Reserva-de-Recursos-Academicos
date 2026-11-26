@@ -32,3 +32,5 @@ playwright-report
 blob-report
 lighthouse-reports
 demo-video
+
+.vercel
