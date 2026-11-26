@@ -1,4 +1,3 @@
-import BlockSharp from '@mui/icons-material/BlockSharp';
 import CheckSharp from '@mui/icons-material/CheckSharp';
 import EventBusySharp from '@mui/icons-material/EventBusySharp';
 import HistorySharp from '@mui/icons-material/HistorySharp';
@@ -21,13 +20,13 @@ interface SlotView {
   sx: object;
 }
 
-function view(slot: SlotRead, selected: boolean, overLimit: string | null): SlotView {
+function view(slot: SlotRead, selected: boolean, overLimit: boolean): SlotView {
   if (overLimit) {
-    // Livre, mas a seleção passaria da duração máxima: o clique só explica o limite.
+    // Livre, mas a seleção passaria da duração máxima: igual na tela, só o cursor avisa.
     return {
-      label: `Livre · passa de ${overLimit}`,
-      icon: <BlockSharp sx={{ fontSize: 20 }} aria-hidden />,
-      sx: { backgroundColor: colors.surface, color: colors.inkMuted, cursor: 'not-allowed' },
+      label: 'Livre',
+      icon: null,
+      sx: { backgroundColor: colors.surface, color: colors.ink, cursor: 'not-allowed' },
     };
   }
   if (selected) {
@@ -87,10 +86,12 @@ export function SlotGrid({ slots, selection, onSelect, slotLimit, limitLabel }: 
       {slots.map((slot, index) => {
         const selected = isSelected(selection, index);
         const free = slot.status === 'LIVRE';
-        const overLimit = free && wouldExceed(selection, index, slotLimit) ? limitLabel : null;
+        const overLimit = free && wouldExceed(selection, index, slotLimit);
         const { label, icon, sx } = view(slot, selected, overLimit);
         const start = campusTime(slot.inicio);
         const end = campusTime(slot.fim);
+        // Quem usa leitor de tela não vê o cursor: o limite vai no nome do botão.
+        const limitNote = overLimit ? ` · passa de ${limitLabel}` : '';
         return (
           <li key={slot.inicio}>
             <ButtonBase
@@ -98,7 +99,7 @@ export function SlotGrid({ slots, selection, onSelect, slotLimit, limitLabel }: 
               disabled={!free}
               aria-disabled={overLimit ? true : undefined}
               aria-pressed={free ? selected : undefined}
-              aria-label={`${start} às ${end}, ${label.toLowerCase()}`}
+              aria-label={`${start} às ${end}, ${label.toLowerCase()}${limitNote}`}
               sx={{
                 width: '100%',
                 minHeight: 44,
