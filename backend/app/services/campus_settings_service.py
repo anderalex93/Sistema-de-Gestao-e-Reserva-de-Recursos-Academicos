@@ -1,11 +1,10 @@
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 from types import MappingProxyType
-from typing import Any
 
 from app.core.campus_schedule import CampusSchedule
 from app.core.config import Settings
 from app.core.enums import SettingsSource, UserRole
-from app.core.opening_hours import DayHours, WeeklyHours
+from app.core.opening_hours import weekly_hours_from_json
 from app.core.reservation_rules import ReservationRules
 from app.db.unit_of_work import UnitOfWork
 from app.models.campus_settings import CampusSettings
@@ -39,7 +38,9 @@ class CampusSettingsService:
         row = self._current()
         if row is None:
             return CampusSchedule.from_settings(self._defaults)
-        return CampusSchedule(self._defaults.timezone, _weekly_hours(row.horario_funcionamento))
+        return CampusSchedule(
+            self._defaults.timezone, weekly_hours_from_json(row.horario_funcionamento)
+        )
 
     def rules(self) -> ReservationRules:
         row = self._current()
@@ -113,17 +114,6 @@ class CampusSettingsService:
             self._row = self._settings.current()
             self._loaded = True
         return self._row
-
-
-def _weekly_hours(days: list[dict[str, Any]]) -> WeeklyHours:
-    return MappingProxyType(
-        {
-            int(day["dia_semana"]) - 1: DayHours(
-                time.fromisoformat(day["abertura"]), time.fromisoformat(day["fechamento"])
-            )
-            for day in sorted(days, key=lambda item: int(item["dia_semana"]))
-        }
-    )
 
 
 def _minutes(duration: timedelta) -> int:

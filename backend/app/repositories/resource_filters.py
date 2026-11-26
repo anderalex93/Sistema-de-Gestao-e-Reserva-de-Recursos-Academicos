@@ -20,3 +20,5 @@ class ResourceFilters:
     capacidade_min: int | None = None
     busca: str | None = None
     livre_em: TimeRange | None = None
+    # Espaços com horário próprio fechados no intervalo pedido (calculado no service).
+    excluir_ids: frozenset[int] = field(default_factory=frozenset)

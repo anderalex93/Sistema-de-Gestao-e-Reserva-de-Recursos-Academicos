@@ -1,3 +1,5 @@
+from typing import Any
+
 from sqlalchemy.exc import IntegrityError
 
 from app.core.checkin_tokens import new_checkin_token
@@ -14,6 +16,7 @@ from app.repositories.feature_repository import FeatureRepository
 from app.repositories.reservation_repository import ReservationRepository
 from app.repositories.resource_filters import ResourceFilters
 from app.repositories.resource_repository import ResourceRepository
+from app.schemas.campus_settings import DayHoursWrite
 from app.schemas.catalog_admin import (
     RemovalRead,
     ResourceAdminSearchParams,
@@ -80,6 +83,7 @@ class ResourceAdminService:
             andar=data.andar,
             descricao=data.descricao,
             caracteristicas=self._chosen_features(data.caracteristica_ids),
+            horario_funcionamento=_hours_json(data.horario_funcionamento),
         )
         self._save(resource)
         return resource
@@ -96,6 +100,8 @@ class ResourceAdminService:
         resource.andar = data.andar
         resource.descricao = data.descricao
         resource.caracteristicas = self._chosen_features(data.caracteristica_ids)
+        # Reservas já feitas fora do novo horário continuam valendo; ele vale para as próximas.
+        resource.horario_funcionamento = _hours_json(data.horario_funcionamento)
         self._save(resource)
         return resource
 
@@ -149,3 +155,16 @@ class ResourceAdminService:
         except IntegrityError as exc:
             raise ResourceNameTakenError from exc
         self._uow.commit()
+
+
+def _hours_json(days: list[DayHoursWrite] | None) -> list[dict[str, Any]] | None:
+    if days is None:
+        return None
+    return [
+        {
+            "dia_semana": day.dia_semana,
+            "abertura": day.abertura.strftime("%H:%M"),
+            "fechamento": day.fechamento.strftime("%H:%M"),
+        }
+        for day in days
+    ]

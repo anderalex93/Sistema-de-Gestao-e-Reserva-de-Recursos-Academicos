@@ -49,6 +49,11 @@ class ResourceRepository(BaseRepository[Resource]):
             for resource_id, nome, tipo, bloco in self._session.execute(statement)
         ]
 
+    def with_own_hours(self) -> Sequence[Resource]:
+        """Reserváveis com horário próprio: poucos, por isso conferidos um a um na busca."""
+        statement = _active_resources().where(Resource.horario_funcionamento.is_not(None))
+        return self._session.scalars(statement).all()
+
     def get_active_or_raise(self, resource_id: int) -> Resource:
         resource = self.get(resource_id)
         if resource is None or not resource.ativo or not resource.bloco.ativo:
@@ -117,6 +122,8 @@ def _apply(statement: Select[Resource], filters: ResourceFilters) -> Select[Reso
         )
     if filters.livre_em is not None:
         statement = statement.where(~_overlapping_reservation(filters.livre_em))
+    if filters.excluir_ids:
+        statement = statement.where(Resource.id.not_in(filters.excluir_ids))
     return statement
 
 

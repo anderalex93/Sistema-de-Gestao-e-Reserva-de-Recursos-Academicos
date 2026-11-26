@@ -30,6 +30,14 @@ class DayHoursWrite(BaseModel):
         return self
 
 
+def one_range_per_day(days: list[DayHoursWrite]) -> list[DayHoursWrite]:
+    weekdays = [day.dia_semana for day in days]
+    if len(set(weekdays)) != len(weekdays):
+        msg = "Cada dia da semana aparece uma vez só."
+        raise ValueError(msg)
+    return sorted(days, key=lambda day: day.dia_semana)
+
+
 class CampusSettingsUpdate(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -72,11 +80,7 @@ class CampusSettingsUpdate(BaseModel):
     @field_validator("horarios")
     @classmethod
     def _one_range_per_day(cls, days: list[DayHoursWrite]) -> list[DayHoursWrite]:
-        weekdays = [day.dia_semana for day in days]
-        if len(set(weekdays)) != len(weekdays):
-            msg = "Cada dia da semana aparece uma vez só."
-            raise ValueError(msg)
-        return sorted(days, key=lambda day: day.dia_semana)
+        return one_range_per_day(days)
 
 
 class CampusSettingsRead(BaseModel):

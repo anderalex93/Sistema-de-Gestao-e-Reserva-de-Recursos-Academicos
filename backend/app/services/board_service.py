@@ -4,6 +4,7 @@ from datetime import date
 from app.core.campus_schedule import CampusSchedule
 from app.core.enums import UserRole
 from app.models.reservation import Reservation
+from app.models.resource import Resource
 from app.models.user import User
 from app.repositories.reservation_repository import ReservationRepository
 from app.repositories.resource_filters import ResourceFilters
@@ -42,13 +43,19 @@ class BoardService:
             data=params.data,
             abertura=hours.opening,
             fechamento=hours.closing,
-            linhas=[
-                BoardRowRead(
-                    recurso=BoardResourceRead.model_validate(resource),
-                    ocupacoes=by_resource.get(resource.id, []),
-                )
-                for resource in resources
-            ],
+            linhas=[self._row(resource, params.data, by_resource) for resource in resources],
+        )
+
+    def _row(
+        self, resource: Resource, day: date, by_resource: dict[int, list[OccupationRead]]
+    ) -> BoardRowRead:
+        # Espaço com horário próprio: o quadro mostra fechado fora dele.
+        own = self._schedule.for_resource(resource.own_hours).hours_on(day)
+        return BoardRowRead(
+            recurso=BoardResourceRead.model_validate(resource),
+            ocupacoes=by_resource.get(resource.id, []),
+            abertura=own.opening if own else None,
+            fechamento=own.closing if own else None,
         )
 
     def _occupations(

@@ -7,9 +7,11 @@ e lista (`seg,qua`). Dia que não aparece fica fechado. Exemplo (o padrão da UM
 """
 
 import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import time
 from types import MappingProxyType
+from typing import Any
 
 # Índices de `date.weekday()`: segunda = 0.
 WEEKDAYS = ("seg", "ter", "qua", "qui", "sex", "sab", "dom")
@@ -53,6 +55,42 @@ def _parse_days(text: str) -> list[int]:
             raise ValueError(msg)
         days.extend(range(start, end + 1))
     return days
+
+
+def weekly_hours_from_json(days: Iterable[Mapping[str, Any]]) -> WeeklyHours:
+    """Lê o formato gravado em JSONB: `[{"dia_semana": 1, "abertura": "08:00", ...}]` (ISO)."""
+    return MappingProxyType(
+        {
+            int(day["dia_semana"]) - 1: DayHours(
+                time.fromisoformat(day["abertura"]), time.fromisoformat(day["fechamento"])
+            )
+            for day in sorted(days, key=lambda item: int(item["dia_semana"]))
+        }
+    )
+
+
+def weekly_hours_to_json(hours: Mapping[int, DayHours]) -> list[dict[str, Any]]:
+    return [
+        {
+            "dia_semana": weekday + 1,
+            "abertura": day.opening.strftime("%H:%M"),
+            "fechamento": day.closing.strftime("%H:%M"),
+        }
+        for weekday, day in sorted(hours.items())
+    ]
+
+
+def intersect(campus: WeeklyHours, own: Mapping[int, DayHours]) -> WeeklyHours:
+    """Horário de um espaço limitado ao do campus: nunca abre antes nem fecha depois dele."""
+    result: dict[int, DayHours] = {}
+    for weekday, day in own.items():
+        outer = campus.get(weekday)
+        if outer is None:
+            continue
+        opening, closing = max(day.opening, outer.opening), min(day.closing, outer.closing)
+        if opening < closing:
+            result[weekday] = DayHours(opening, closing)
+    return MappingProxyType(result)
 
 
 def parse_weekly_hours(text: str) -> WeeklyHours:

@@ -10,6 +10,7 @@ from app.core.reservation_codes import CodeGenerator
 from app.core.reservation_rules import ReservationRules, duration_label
 from app.db.unit_of_work import UnitOfWork
 from app.models.reservation import Reservation
+from app.models.resource import Resource
 from app.models.user import User
 from app.repositories.agenda_filters import AgendaFilters
 from app.repositories.base import PageResult
@@ -48,7 +49,7 @@ class MisalignedIntervalError(BusinessRuleError):
 
 class OutsideOpeningHoursError(BusinessRuleError):
     code = "FORA_DO_FUNCIONAMENTO"
-    default_detail = "O campus está fechado em parte desse horário. Escolha outro horário."
+    default_detail = "O espaço está fechado em parte desse horário. Escolha outro horário."
 
 
 class CapacityExceededError(BusinessRuleError):
@@ -166,7 +167,7 @@ class ReservationService:
         """RF03. A exclusion constraint é a garantia real contra duas reservas simultâneas;
         a consulta prévia só dá a resposta rápida no caso comum."""
         resource = self._resources.get_active_or_raise(data.recurso_id)
-        self._validate(data, resource.capacidade)
+        self._validate(data, resource)
         self._enforce_usage_rules(data, user)
         if self._reservations.confirmed_overlapping(resource.id, data.inicio, data.fim):
             raise ReservationConflictError
@@ -357,12 +358,15 @@ class ReservationService:
                 )
                 raise ActiveLimitReachedError(msg)
 
-    def _validate(self, data: ReservationCreate, capacity: int | None) -> None:
+    def _validate(self, data: ReservationCreate, resource: Resource) -> None:
+        capacity = resource.capacidade
         if data.inicio < self._clock.now():
             raise IntervalInThePastError
         if not (self._schedule.is_aligned(data.inicio) and self._schedule.is_aligned(data.fim)):
             raise MisalignedIntervalError
-        if not self._schedule.within_opening_hours(data.inicio, data.fim):
+        if not self._schedule.for_resource(resource.own_hours).within_opening_hours(
+            data.inicio, data.fim
+        ):
             raise OutsideOpeningHoursError
         if capacity is not None and data.qtd_participantes and data.qtd_participantes > capacity:
             raise CapacityExceededError

@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 
+from app.core.campus_schedule import CampusSchedule
 from app.core.clock import Clock
 from app.core.exceptions import BusinessRuleError
 from app.models.building import Building
@@ -27,11 +28,13 @@ class CatalogService:
         features: FeatureRepository,
         resources: ResourceRepository,
         clock: Clock,
+        schedule: CampusSchedule,
     ) -> None:
         self._buildings = buildings
         self._features = features
         self._resources = resources
         self._clock = clock
+        self._schedule = schedule
 
     def list_buildings(self) -> Sequence[Building]:
         return self._buildings.list_active()
@@ -59,4 +62,14 @@ class CatalogService:
             capacidade_min=params.capacidade_min,
             busca=busca or None,
             livre_em=window,
+            excluir_ids=self._closed_during(window) if window else frozenset(),
+        )
+
+    def _closed_during(self, window: TimeRange) -> frozenset[int]:
+        return frozenset(
+            resource.id
+            for resource in self._resources.with_own_hours()
+            if not self._schedule.for_resource(resource.own_hours).within_opening_hours(
+                window.inicio, window.fim
+            )
         )

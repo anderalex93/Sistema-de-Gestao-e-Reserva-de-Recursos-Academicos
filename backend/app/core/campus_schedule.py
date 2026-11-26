@@ -6,7 +6,7 @@ from typing import Self
 from zoneinfo import ZoneInfo
 
 from app.core.config import Settings
-from app.core.opening_hours import DayHours, WeeklyHours
+from app.core.opening_hours import DayHours, WeeklyHours, intersect
 
 SLOT = timedelta(minutes=30)
 
@@ -21,6 +21,12 @@ class CampusSchedule:
     @classmethod
     def from_settings(cls, settings: Settings) -> Self:
         return cls(settings.timezone, settings.weekly_hours)
+
+    def for_resource(self, own: WeeklyHours | None) -> "CampusSchedule":
+        """A grade de um espaço: o horário próprio dele dentro do horário do campus."""
+        if own is None:
+            return self
+        return CampusSchedule(self.timezone, intersect(self.weekly_hours, own))
 
     def hours_on(self, day: date) -> DayHours | None:
         """Abertura e fechamento do dia, ou `None` quando o campus não abre."""

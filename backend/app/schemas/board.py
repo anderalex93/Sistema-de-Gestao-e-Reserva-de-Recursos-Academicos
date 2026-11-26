@@ -26,6 +26,10 @@ class OccupationRead(BaseModel):
 class BoardRowRead(BaseModel):
     recurso: BoardResourceRead
     ocupacoes: list[OccupationRead]
+    abertura: time | None = Field(
+        description="Horário do espaço no dia (o próprio ou o do campus); nulo: fechado"
+    )
+    fechamento: time | None
 
 
 class BoardRead(BaseModel):

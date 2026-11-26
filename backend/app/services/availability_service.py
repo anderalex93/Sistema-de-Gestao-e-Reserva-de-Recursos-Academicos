@@ -28,7 +28,7 @@ class AvailabilityService:
 
     def for_day(self, resource_id: int, day: date, viewer: User) -> AvailabilityRead:
         resource = self._resources.get_active_or_raise(resource_id)
-        slots = self._schedule.slots(day)
+        slots = self._schedule.for_resource(resource.own_hours).slots(day)
         reservations: Sequence[Reservation] = (
             self._reservations.confirmed_overlapping(resource.id, slots[0][0], slots[-1][1])
             if slots

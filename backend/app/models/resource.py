@@ -1,3 +1,5 @@
+from typing import Any
+
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
@@ -9,10 +11,12 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.checkin_tokens import new_checkin_token
 from app.core.enums import ResourceType
+from app.core.opening_hours import WeeklyHours, weekly_hours_from_json
 from app.db.base import Base, IdMixin, TimestampMixin
 from app.db.types import str_enum
 from app.models.building import Building
@@ -57,9 +61,18 @@ class Resource(IdMixin, TimestampMixin, Base):
     ativo: Mapped[bool] = mapped_column(default=True, server_default="true")
     # Vai no QR Code afixado no espaço (#43). Renovar invalida os QR Codes já impressos.
     checkin_token: Mapped[str] = mapped_column(String(32), unique=True, default=new_checkin_token)
+    # Horário próprio, no formato de `configuracao.horario_funcionamento`. Nulo: segue o campus.
+    # Vale sempre dentro do horário do campus (`CampusSchedule.for_resource`).
+    horario_funcionamento: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
 
     # Sempre exibidos junto com o recurso: carregados na mesma consulta (bloco) ou logo em seguida.
     bloco: Mapped[Building] = relationship(lazy="joined", innerjoin=True)
     caracteristicas: Mapped[list[Feature]] = relationship(
         secondary=resource_feature, order_by=Feature.nome, lazy="selectin"
     )
+
+    @property
+    def own_hours(self) -> WeeklyHours | None:
+        if self.horario_funcionamento is None:
+            return None
+        return weekly_hours_from_json(self.horario_funcionamento)

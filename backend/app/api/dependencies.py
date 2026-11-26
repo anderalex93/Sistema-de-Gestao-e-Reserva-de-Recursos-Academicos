@@ -161,12 +161,15 @@ def get_auth_service(
     return AuthService(users=UserRepository(session), hasher=hasher, tokens=tokens)
 
 
-def get_catalog_service(session: SessionDep, clock: ClockDep) -> CatalogService:
+def get_catalog_service(
+    session: SessionDep, clock: ClockDep, schedule: CampusScheduleDep
+) -> CatalogService:
     return CatalogService(
         buildings=BuildingRepository(session),
         features=FeatureRepository(session),
         resources=ResourceRepository(session),
         clock=clock,
+        schedule=schedule,
     )
 
 

@@ -2,9 +2,17 @@
 
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.core.enums import RemovalOutcome, ResourceType
+from app.schemas.campus_settings import DayHoursWrite, one_range_per_day
 from app.schemas.catalog import BuildingRead, FeatureRead, ResourceRead
 from app.schemas.pagination import PageParams
 
@@ -89,6 +97,20 @@ class ResourceCreate(BaseModel):
     andar: Floor | None = None
     descricao: Description | None = None
     caracteristica_ids: list[int] = Field(default_factory=list, max_length=30)
+    horario_funcionamento: list[DayHoursWrite] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=7,
+        description=(
+            "Um item por dia em que o espaço abre. Nulo: segue o horário do campus. O que "
+            "passar do horário do campus não vale"
+        ),
+    )
+
+    @field_validator("horario_funcionamento")
+    @classmethod
+    def _one_range_per_day(cls, days: list[DayHoursWrite] | None) -> list[DayHoursWrite] | None:
+        return None if days is None else one_range_per_day(days)
 
     @model_validator(mode="after")
     def _check(self) -> Self:

@@ -4,6 +4,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 
 from app.core.enums import ResourceType
 from app.schemas.pagination import PageParams
+from app.schemas.rules import DayHoursRead
 
 
 class BuildingRead(BaseModel):
@@ -32,6 +33,12 @@ class ResourceRead(BaseModel):
     descricao: str | None
     bloco: BuildingRead
     caracteristicas: list[FeatureRead]
+    horario_funcionamento: list[DayHoursRead] | None = Field(
+        description=(
+            "Horário próprio do espaço, sempre dentro do horário do campus; dias ausentes: "
+            "fechado. Nulo: segue o horário do campus (`/config/regras`)"
+        )
+    )
 
 
 class ResourceSearchParams(PageParams):
