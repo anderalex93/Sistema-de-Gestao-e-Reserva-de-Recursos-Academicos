@@ -65,12 +65,27 @@ minutos, e o RF04 só permite cancelar até 30 minutos antes do início.
 - [ ] QR da porta da Sala de estudo 203 do Bloco B impresso em A4.
 - [ ] Dois ensaios cronometrados; definir quem fala em cada passo.
 
+### Endereços publicados
+
+| Peça | Endereço |
+|---|---|
+| Site (Vercel) | <https://eduspace-brown.vercel.app> |
+| API (Render) | <https://eduspace-api-m5z9.onrender.com/api/v1> (Swagger em `/docs`) |
+| Health check | <https://eduspace-api-m5z9.onrender.com/api/v1/health> |
+
+A senha das contas `*.demo@umj.edu.br` é a do `SEED_DEMO_SENHA` no painel do Render.
+
 ### No dia, 30 minutos antes
 
-- [ ] Abrir `https://<api>/api/v1/health` para acordar a API do Render (o plano gratuito dorme e
-      leva cerca de 50 s para voltar).
-- [ ] Reiniciar o serviço da API no Render: o seed de demonstração refaz o cenário de hoje.
-- [ ] Entrar nas três contas nos navegadores e no celular.
+- [ ] Abrir o health check e esperar `{"status":"ok","db":"ok"}`. O plano gratuito do Render
+      dorme depois de 15 minutos sem uso e leva cerca de 50 s para voltar. **Ao acordar, a API roda
+      o seed de demonstração e monta o cenário do dia**: não precisa reiniciar nada. Se a API
+      tiver ficado acordada desde a véspera, use Manual Deploy > Restart service no Render.
+- [ ] Entrar nas três contas nos navegadores e no celular. Grade, quadro e agenda abertos
+      consultam a API a cada 10 s e a mantêm acordada durante a apresentação. Se ela dormir no meio,
+      o seed refaz o cenário e apaga o que foi reservado ao vivo.
+- [ ] QR da porta da Sala de estudo 203 do Bloco B impresso a partir do site publicado (o token
+      não muda quando a demo é refeita).
 - [ ] Conferir o hotspot do celular como internet reserva.
 
 ## Vídeo do plano B

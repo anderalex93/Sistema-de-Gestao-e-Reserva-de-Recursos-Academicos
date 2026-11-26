@@ -124,6 +124,10 @@ máquina local. No caminho B, se o `backend/.env` já existia, valem as senhas q
 
 ### Produção
 
+No ar em **<https://eduspace-brown.vercel.app>**, com a API em
+<https://eduspace-api-m5z9.onrender.com/api/v1> (Swagger em `/docs`). As contas de demonstração e
+o roteiro da apresentação estão em [docs/apresentacao/roteiro.md](docs/apresentacao/roteiro.md).
+
 A publicação (Neon, Render e Vercel) está versionada na
 [#19](https://github.com/anderalex93/Sistema-de-Gestao-e-Reserva-de-Recursos-Academicos/issues/19),
 com o passo a passo em [docs/deploy.md](docs/deploy.md).
