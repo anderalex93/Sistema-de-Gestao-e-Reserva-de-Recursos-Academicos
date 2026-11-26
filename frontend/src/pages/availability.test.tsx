@@ -117,7 +117,7 @@ describe('resource availability grid', () => {
     renderRoute(`/recursos/204?data=${nextSunday()}`);
 
     expect(
-      await screen.findByText('O campus não abre neste dia. Escolha outra data.'),
+      await screen.findByText('Este espaço não abre neste dia. Escolha outra data.'),
     ).toBeInTheDocument();
   });
 

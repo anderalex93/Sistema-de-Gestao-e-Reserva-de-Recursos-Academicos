@@ -18,6 +18,7 @@ function resource(overrides: Partial<ResourceAdminRead> = {}): ResourceAdminRead
     bloco: { id: 1, nome: 'Bloco A', descricao: null, ativo: true },
     caracteristicas: [],
     checkin_token: 'qr-antigo',
+    horario_funcionamento: null,
     ...overrides,
   };
 }

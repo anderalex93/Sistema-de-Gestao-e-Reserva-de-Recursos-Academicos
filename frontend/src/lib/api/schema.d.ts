@@ -936,6 +936,13 @@ export interface components {
       recurso: components['schemas']['BoardResourceRead'];
       /** Ocupacoes */
       ocupacoes: components['schemas']['OccupationRead'][];
+      /**
+       * Abertura
+       * @description Horário do espaço no dia (o próprio ou o do campus); nulo: fechado
+       */
+      abertura: string | null;
+      /** Fechamento */
+      fechamento: string | null;
     };
     /** BuildingAdminRead */
     BuildingAdminRead: {
@@ -1788,6 +1795,11 @@ export interface components {
       bloco: components['schemas']['BuildingStatusRead'];
       /** Caracteristicas */
       caracteristicas: components['schemas']['FeatureRead'][];
+      /**
+       * Horario Funcionamento
+       * @description Horário próprio do espaço, sempre dentro do horário do campus; dias ausentes: fechado. Nulo: segue o horário do campus (`/config/regras`)
+       */
+      horario_funcionamento: components['schemas']['DayHoursRead'][] | null;
       /** Ativo */
       ativo: boolean;
       /**
@@ -1825,6 +1837,11 @@ export interface components {
       descricao?: string | null;
       /** Caracteristica Ids */
       caracteristica_ids?: number[];
+      /**
+       * Horario Funcionamento
+       * @description Um item por dia em que o espaço abre. Nulo: segue o horário do campus. O que passar do horário do campus não vale
+       */
+      horario_funcionamento?: components['schemas']['DayHoursWrite'][] | null;
     };
     /** ResourceOccupancyRead */
     ResourceOccupancyRead: {
@@ -1881,6 +1898,11 @@ export interface components {
       bloco: components['schemas']['BuildingRead'];
       /** Caracteristicas */
       caracteristicas: components['schemas']['FeatureRead'][];
+      /**
+       * Horario Funcionamento
+       * @description Horário próprio do espaço, sempre dentro do horário do campus; dias ausentes: fechado. Nulo: segue o horário do campus (`/config/regras`)
+       */
+      horario_funcionamento: components['schemas']['DayHoursRead'][] | null;
     };
     /**
      * ResourceType
@@ -1917,6 +1939,11 @@ export interface components {
       descricao?: string | null;
       /** Caracteristica Ids */
       caracteristica_ids?: number[];
+      /**
+       * Horario Funcionamento
+       * @description Um item por dia em que o espaço abre. Nulo: segue o horário do campus. O que passar do horário do campus não vale
+       */
+      horario_funcionamento?: components['schemas']['DayHoursWrite'][] | null;
     };
     /**
      * RulesRead

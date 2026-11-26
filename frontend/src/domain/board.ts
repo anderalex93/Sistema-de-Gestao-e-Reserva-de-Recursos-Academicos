@@ -5,7 +5,7 @@
 import { campusToUtcIso, SLOT_MINUTES } from '@/domain/schedule';
 import type { BoardRead } from '@/lib/api/types';
 
-export type SegmentKind = 'LIVRE' | 'OCUPADO' | 'PROPRIA' | 'PASSADO';
+export type SegmentKind = 'LIVRE' | 'OCUPADO' | 'PROPRIA' | 'PASSADO' | 'FECHADO';
 
 type Occupation = BoardRead['linhas'][number]['ocupacoes'][number];
 
@@ -24,7 +24,23 @@ export const segmentLabels: Record<SegmentKind, string> = {
   OCUPADO: 'Ocupado',
   PROPRIA: 'Sua reserva',
   PASSADO: 'Encerrado',
+  FECHADO: 'Fechado',
 };
+
+/** Horário do espaço no dia (`HH:mm`), vindo da linha do quadro; `null`: fechado o dia todo. */
+export interface RowHours {
+  opening: string;
+  closing: string;
+}
+
+export function rowHours(line: {
+  abertura: string | null;
+  fechamento: string | null;
+}): RowHours | null {
+  return line.abertura && line.fechamento
+    ? { opening: line.abertura.slice(0, 5), closing: line.fechamento.slice(0, 5) }
+    : null;
+}
 
 /** Inícios dos blocos de 30 minutos entre abertura e fechamento (`HH:mm`). */
 export function boardMarks(opening: string, closing: string): string[] {
@@ -50,6 +66,8 @@ export function rowSegments(
   marks: readonly string[],
   occupations: readonly Occupation[],
   now: Date = new Date(),
+  /** Sem o argumento, o espaço segue o horário das marcas (o do campus). */
+  hours: RowHours | null | undefined = undefined,
 ): Segment[] {
   const nowMs = now.getTime();
   const segments: Segment[] = [];
@@ -62,8 +80,12 @@ export function rowSegments(
       (occupation) => Date.parse(occupation.inicio) < endMs && Date.parse(occupation.fim) > startMs,
     );
     const occupation = index >= 0 ? occupations[index] : undefined;
-    const kind: SegmentKind =
-      startMs < nowMs
+    // `HH:mm` compara como texto: a marca fica fora quando antes da abertura ou no fechamento.
+    const closed =
+      hours === null || (hours !== undefined && (mark < hours.opening || mark >= hours.closing));
+    const kind: SegmentKind = closed
+      ? 'FECHADO'
+      : startMs < nowMs
         ? 'PASSADO'
         : occupation
           ? occupation.propria
@@ -124,7 +146,7 @@ export function reservedShare(
   const total = marks.length * lines.length;
   if (total === 0) return 0;
   const reserved = lines
-    .flatMap((line) => rowSegments(date, marks, line.ocupacoes, new Date(0)))
+    .flatMap((line) => rowSegments(date, marks, line.ocupacoes, new Date(0), rowHours(line)))
     .filter((segment) => segment.kind === 'OCUPADO' || segment.kind === 'PROPRIA')
     .reduce((sum, segment) => sum + segment.span, 0);
   return reserved / total;

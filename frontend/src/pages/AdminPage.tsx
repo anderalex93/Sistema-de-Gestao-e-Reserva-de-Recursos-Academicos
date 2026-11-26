@@ -198,7 +198,7 @@ export default function AdminPage() {
           {
             title: 'Salas e equipamentos',
             description:
-              'Cadastre, edite ou desative salas, laboratórios, auditórios e equipamentos. Imprima o QR da porta.',
+              'Cadastre, edite ou desative salas, laboratórios, auditórios e equipamentos. Defina um horário próprio e imprima o QR da porta.',
             to: paths.adminResources,
             icon: MeetingRoomSharp,
             status: status.resources,
@@ -206,7 +206,7 @@ export default function AdminPage() {
           {
             title: 'Horários e regras',
             description:
-              'Quando o campus abre em cada dia, duração máxima, antecedência e prazo do check-in. Vale para todas as salas.',
+              'Quando o campus abre em cada dia, duração máxima, antecedência e prazo do check-in. Vale para todos os espaços sem horário próprio.',
             to: paths.adminSettings,
             icon: ScheduleSharp,
             status: status.hours,

@@ -18,14 +18,18 @@ import { useId, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { FormError } from '@/components/form/FormError';
+import { ResourceHoursFields } from '@/components/admin/ResourceHoursFields';
 import { FormTextField } from '@/components/form/FormTextField';
 import { resourceTypeLabels } from '@/domain/resource-types';
+import type { WeeklyHours } from '@/domain/schedule';
 import { useCatalogMutation } from '@/hooks/useAdminCatalog';
 import { useFeedback } from '@/hooks/useFeedback';
+import { useRules } from '@/hooks/useRules';
 import { adminCatalogApi } from '@/lib/api';
 import type { BuildingAdminRead, FeatureAdminRead, ResourceAdminRead } from '@/lib/api/types';
 import { applyApiError } from '@/lib/form-errors';
 import {
+  hoursFormDays,
   resourceSchema,
   type ResourceFormInput,
   type ResourceFormOutput,
@@ -46,7 +50,7 @@ const FIELDS = [
 
 const FIELD_BY_CODE = { RECURSO_JA_EXISTE: 'nome', BLOCO_INVALIDO: 'bloco_id' } as const;
 
-function initialValues(resource: ResourceAdminRead | null): ResourceFormInput {
+function initialValues(resource: ResourceAdminRead | null, campus: WeeklyHours): ResourceFormInput {
   return {
     bloco_id: resource ? String(resource.bloco.id) : '',
     tipo: resource?.tipo ?? 'SALA_ESTUDO',
@@ -55,6 +59,8 @@ function initialValues(resource: ResourceAdminRead | null): ResourceFormInput {
     andar: resource?.andar ?? '',
     descricao: resource?.descricao ?? '',
     caracteristica_ids: resource?.caracteristicas.map((feature) => feature.id) ?? [],
+    horario_proprio: Boolean(resource?.horario_funcionamento),
+    dias: hoursFormDays(resource, campus),
   };
 }
 
@@ -76,6 +82,7 @@ export function ResourceFormDialog({
   const { notify } = useFeedback();
   const [formError, setFormError] = useState<string | null>(null);
   const editing = resource !== null;
+  const campus = useRules().weeklyHours;
 
   const {
     control,
@@ -86,7 +93,7 @@ export function ResourceFormDialog({
     formState: { errors },
   } = useForm<ResourceFormInput, unknown, ResourceFormOutput>({
     resolver: zodResolver(resourceSchema),
-    defaultValues: initialValues(resource),
+    defaultValues: initialValues(resource, campus),
   });
   const isEquipment = useWatch({ control, name: 'tipo' }) === 'EQUIPAMENTO';
 
@@ -289,6 +296,7 @@ export function ResourceFormDialog({
                 </Box>
               )}
             />
+            <ResourceHoursFields id={id} control={control} errors={errors} campus={campus} />
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>

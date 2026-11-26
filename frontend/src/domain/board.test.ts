@@ -67,3 +67,21 @@ describe('board segments', () => {
     ).toBe('19:00 às 20:00, ocupado por Maria');
   });
 });
+
+describe('board segments of a room with its own hours', () => {
+  const before = new Date('2030-10-01T00:00:00Z');
+
+  it('marks the time outside the room hours as closed', () => {
+    const segments = rowSegments(DAY, marks, [], before, { opening: '13:00', closing: '18:00' });
+    expect(segments.map((s) => [s.kind, s.start, s.end])).toEqual([
+      ['FECHADO', '08:00', '13:00'],
+      ['LIVRE', '13:00', '18:00'],
+      ['FECHADO', '18:00', '21:00'],
+    ]);
+  });
+
+  it('closes the whole day when the room does not open', () => {
+    const [only, ...rest] = rowSegments(DAY, marks, [], before, null);
+    expect([only?.kind, only?.span, rest]).toEqual(['FECHADO', 26, []]);
+  });
+});

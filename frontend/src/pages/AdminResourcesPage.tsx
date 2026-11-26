@@ -140,9 +140,9 @@ export default function AdminResourcesPage() {
       />
 
       <Typography color="text.secondary" sx={{ mb: 2, maxWidth: '70ch' }}>
-        Todas as salas seguem o horário de funcionamento do campus.{' '}
+        Os espaços seguem o horário do campus. Para um horário diferente, use Editar no espaço.{' '}
         <Box component={RouterLink} to={paths.adminSettings} sx={{ color: 'primary.main' }}>
-          Mudar o horário de funcionamento
+          Mudar o horário do campus
         </Box>
       </Typography>
 

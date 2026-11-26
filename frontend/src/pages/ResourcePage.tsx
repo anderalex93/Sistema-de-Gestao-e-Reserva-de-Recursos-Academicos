@@ -14,6 +14,12 @@ import { LoadError } from '@/components/LoadError';
 import { PageHeader } from '@/components/PageHeader';
 import { capacityLabel, resourceTypeLabels } from '@/domain/resource-types';
 import { activeLimitFor } from '@/domain/rules';
+import {
+  intersectHours,
+  weeklyHoursFrom,
+  weeklyHoursSummary,
+  type WeeklyHours,
+} from '@/domain/schedule';
 import { useAuth } from '@/hooks/useAuth';
 import { useAvailabilityDate } from '@/hooks/useAvailabilityDay';
 import { useAvailability, useResource } from '@/hooks/useCatalog';
@@ -51,8 +57,9 @@ const panelSx = {
   maxWidth: 720,
 } as const;
 
-function details(resource: ResourceRead): DetailItem[] {
+function details(resource: ResourceRead, campus: WeeklyHours): DetailItem[] {
   const capacity = capacityLabel(resource);
+  const own = resource.horario_funcionamento;
   return [
     { label: 'Tipo', value: resourceTypeLabels[resource.tipo] },
     { label: 'Bloco', value: resource.bloco.nome },
@@ -61,6 +68,15 @@ function details(resource: ResourceRead): DetailItem[] {
       : []),
     ...(resource.andar ? [{ label: 'Andar', value: resource.andar }] : []),
     ...(capacity ? [{ label: 'Capacidade', value: capacity }] : []),
+    // Só aparece quando difere do campus: os demais espaços seguem o horário geral.
+    ...(own
+      ? [
+          {
+            label: 'Horário deste espaço',
+            value: weeklyHoursSummary(intersectHours(campus, weeklyHoursFrom({ horarios: own }))),
+          },
+        ]
+      : []),
     {
       label: 'Características',
       value:
@@ -152,7 +168,7 @@ export default function ResourcePage() {
       />
       <Stack spacing={3}>
         <Box sx={panelSx}>
-          <DetailList items={details(resource)} />
+          <DetailList items={details(resource, rules.weeklyHours)} />
           {resource.descricao && (
             <Typography sx={{ mt: 2.5, maxWidth: '65ch' }}>{resource.descricao}</Typography>
           )}

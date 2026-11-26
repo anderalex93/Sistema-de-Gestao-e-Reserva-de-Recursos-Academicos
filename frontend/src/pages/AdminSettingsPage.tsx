@@ -412,7 +412,7 @@ export default function AdminSettingsPage() {
     <>
       <PageHeader
         title="Horários e regras"
-        description="Quando o campus abre em cada dia da semana e as regras das reservas. Vale para todas as salas e começa a valer assim que você salvar."
+        description="Quando o campus abre em cada dia da semana e as regras das reservas. Vale assim que você salvar. Espaços com horário próprio ficam sempre dentro deste horário."
         breadcrumbs={[{ label: 'Administração', to: paths.admin }, { label: 'Horários e regras' }]}
       />
       {failure ? (

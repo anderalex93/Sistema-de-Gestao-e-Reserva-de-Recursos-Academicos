@@ -91,6 +91,7 @@ export function buildResource(overrides: Partial<ResourceRead> = {}): ResourceRe
       { id: 2, nome: 'Ar-condicionado' },
       { id: 1, nome: 'Projetor' },
     ],
+    horario_funcionamento: null,
     ...overrides,
   };
 }

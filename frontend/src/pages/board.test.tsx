@@ -43,6 +43,8 @@ function serveBoard(): URLSearchParams[] {
                     reservado_por: null,
                   },
                 ],
+                abertura: '08:00:00',
+                fechamento: '21:00:00',
               },
               {
                 recurso: lab,
@@ -54,6 +56,8 @@ function serveBoard(): URLSearchParams[] {
                     reservado_por: null,
                   },
                 ],
+                abertura: '08:00:00',
+                fechamento: '21:00:00',
               },
             ],
       };

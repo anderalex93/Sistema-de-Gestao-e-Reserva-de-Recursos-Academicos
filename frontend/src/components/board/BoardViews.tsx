@@ -17,6 +17,7 @@ import {
   describeSegment,
   groupByBuilding,
   reservedShare,
+  rowHours,
   rowSegments,
   segmentLabels,
   type Segment,
@@ -35,6 +36,7 @@ const kindSx: Record<SegmentKind, object> = {
   OCUPADO: { backgroundColor: colors.surface, backgroundImage: busyPattern },
   PROPRIA: { backgroundColor: colors.primaryTint, backgroundImage: busyPattern },
   PASSADO: { backgroundColor: colors.sunken, color: colors.inkDisabled },
+  FECHADO: { backgroundColor: colors.sunken, color: colors.inkMuted },
 };
 
 const kindIcon: Partial<Record<SegmentKind, ReactNode>> = {
@@ -114,7 +116,7 @@ function prepare(board: BoardRead, marks: string[], now?: Date): PreparedGroup[]
     linhas,
     rows: linhas.map((line) => ({
       line,
-      segments: rowSegments(board.data, marks, line.ocupacoes, now),
+      segments: rowSegments(board.data, marks, line.ocupacoes, now, rowHours(line)),
     })),
     reserved: reservedShare(board.data, marks, linhas),
   }));

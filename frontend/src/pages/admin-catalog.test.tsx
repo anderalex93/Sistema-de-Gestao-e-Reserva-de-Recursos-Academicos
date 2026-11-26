@@ -35,6 +35,7 @@ function buildResource(overrides: Partial<ResourceAdminRead> = {}): ResourceAdmi
     bloco: { id: 1, nome: 'Bloco A', descricao: 'Entrada principal', ativo: true },
     caracteristicas: [{ id: 1, nome: 'Projetor' }],
     checkin_token: 'qr-sala-204',
+    horario_funcionamento: null,
     ...overrides,
   };
 }
@@ -159,6 +160,7 @@ describe('admin resources', () => {
       andar: '3º andar',
       descricao: null,
       caracteristica_ids: [2],
+      horario_funcionamento: null,
     });
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Criamos Sala 305. Já aparece na busca de quem reserva.',
@@ -229,6 +231,55 @@ describe('admin resources', () => {
     ).toBeInTheDocument();
     expect(sent).toMatchObject({ bloco_id: 1, nome: 'Sala 205', caracteristica_ids: [1] });
     expect(name).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('gives a resource its own hours, starting from the campus hours', async () => {
+    let sent = null as { horario_funcionamento?: unknown } | null;
+    serveCatalog();
+    server.use(
+      http.put(api('/admin/recursos/204'), async ({ request }) => {
+        sent = (await request.json()) as { horario_funcionamento?: unknown };
+        return HttpResponse.json(buildResource());
+      }),
+    );
+    const { user } = renderRoute('/admin/recursos', { user: adminUser });
+
+    await user.click(await screen.findByRole('button', { name: 'Editar Sala 204' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar Sala 204' });
+    expect(within(dialog).getByRole('radio', { name: /^Igual ao do campus/ })).toBeChecked();
+    expect(within(dialog).queryByRole('checkbox', { name: 'Sábado: aberto' })).toBeNull();
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Horário próprio deste espaço' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Sábado: aberto' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent?.horario_funcionamento).toEqual(
+      [1, 2, 3, 4, 5].map((dia_semana) => ({
+        dia_semana,
+        abertura: '08:00',
+        fechamento: '21:00',
+      })),
+    );
+  });
+
+  it('keeps following the campus hours unless the admin chooses otherwise', async () => {
+    let sent = null as { horario_funcionamento?: unknown } | null;
+    serveCatalog();
+    server.use(
+      http.put(api('/admin/recursos/204'), async ({ request }) => {
+        sent = (await request.json()) as { horario_funcionamento?: unknown };
+        return HttpResponse.json(buildResource());
+      }),
+    );
+    const { user } = renderRoute('/admin/recursos', { user: adminUser });
+
+    await user.click(await screen.findByRole('button', { name: 'Editar Sala 204' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar Sala 204' });
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent?.horario_funcionamento).toBeNull();
   });
 
   it('asks before cancelling future reservations when removing', async () => {

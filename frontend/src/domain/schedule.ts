@@ -152,3 +152,46 @@ export function endOptions(
 export function dayLabel(date: string): string {
   return dayjs(date).locale('pt-br').format('ddd, D [de] MMM');
 }
+
+const SHORT_WEEKDAYS = ['', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'] as const;
+
+/** "seg a sex 08:00 às 21:00 · sáb 08:00 às 12:00": dias seguidos com o mesmo horário juntos. */
+export function weeklyHoursSummary(weekly: WeeklyHours): string {
+  const groups: { first: number; last: number; hours: DayHours }[] = [];
+  for (const [day, hours] of [...weekly.entries()].sort(([a], [b]) => a - b)) {
+    const previous = groups.at(-1);
+    if (
+      previous &&
+      previous.last === day - 1 &&
+      previous.hours.opening === hours.opening &&
+      previous.hours.closing === hours.closing
+    ) {
+      previous.last = day;
+    } else {
+      groups.push({ first: day, last: day, hours });
+    }
+  }
+  if (groups.length === 0) return 'fechado todos os dias';
+  return groups
+    .map(({ first, last, hours }) => {
+      const days =
+        first === last
+          ? SHORT_WEEKDAYS[first]
+          : `${SHORT_WEEKDAYS[first]} ${last === first + 1 ? 'e' : 'a'} ${SHORT_WEEKDAYS[last]}`;
+      return `${days} ${hours.opening} às ${hours.closing}`;
+    })
+    .join(' · ');
+}
+
+/** O horário próprio de um espaço dentro do horário do campus (mesma regra do back). */
+export function intersectHours(campus: WeeklyHours, own: WeeklyHours): WeeklyHours {
+  const result = new Map<number, DayHours>();
+  for (const [day, hours] of own) {
+    const outer = campus.get(day);
+    if (!outer) continue;
+    const opening = hours.opening > outer.opening ? hours.opening : outer.opening;
+    const closing = hours.closing < outer.closing ? hours.closing : outer.closing;
+    if (opening < closing) result.set(day, { opening, closing });
+  }
+  return result;
+}

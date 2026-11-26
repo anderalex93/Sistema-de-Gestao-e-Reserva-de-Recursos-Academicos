@@ -177,7 +177,7 @@ function DayAvailability({
             <Box
               sx={{ border: 1, borderColor: 'divider', backgroundColor: 'background.paper', p: 3 }}
             >
-              <Typography>O campus não abre neste dia. Escolha outra data.</Typography>
+              <Typography>Este espaço não abre neste dia. Escolha outra data.</Typography>
             </Box>
           ) : (
             <SlotGrid
