@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_clock, get_db
+from app.api.session_cookie import CSRF_HEADER, SESSION_COOKIE
 from app.core.config import Settings
 from app.core.enums import UserRole
 from app.core.rate_limit import limiter
@@ -190,6 +191,63 @@ class TestMe:
 
         assert response.status_code == 401
         assert response.json()["code"] == "SESSAO_INVALIDA"
+
+
+class TestSessionCookie:
+    """Sessão do navegador no cookie httpOnly. HTTPS: o cliente só devolve cookie `Secure` nele."""
+
+    @pytest.fixture
+    def browser(self, app: FastAPI, make_user: Callable[..., User]) -> Iterator[TestClient]:
+        make_user(email="lucas@umj.edu.br")
+        with TestClient(app, base_url="https://testserver") as client:
+            response = client.post(LOGIN, json={"email": "lucas@umj.edu.br", "senha": "Senha123"})
+            assert response.status_code == 200
+            yield client
+
+    def test_login_sets_cookie_unreadable_by_scripts(
+        self, app: FastAPI, make_user: Callable[..., User]
+    ) -> None:
+        make_user(email="lucas@umj.edu.br")
+        with TestClient(app, base_url="https://testserver") as client:
+            response = client.post(LOGIN, json={"email": "lucas@umj.edu.br", "senha": "Senha123"})
+
+        cookie = response.headers["set-cookie"]
+        assert cookie.startswith(f"{SESSION_COOKIE}=")
+        assert "HttpOnly" in cookie
+        assert "Secure" in cookie
+        assert "SameSite=strict" in cookie
+        assert "Path=/" in cookie
+        assert f"Max-Age={480 * 60}" in cookie
+
+    def test_cookie_authenticates_reads(self, browser: TestClient) -> None:
+        response = browser.get(ME)
+
+        assert response.status_code == 200
+        assert response.json()["email"] == "lucas@umj.edu.br"
+
+    def test_change_by_cookie_requires_app_header(self, browser: TestClient) -> None:
+        forged = browser.post(f"{ME}/aceite-termos")
+        from_app = browser.post(f"{ME}/aceite-termos", headers={CSRF_HEADER: "fetch"})
+
+        assert forged.status_code == 403
+        assert forged.json()["code"] == "ACESSO_NEGADO"
+        assert from_app.status_code == 200
+
+    def test_bearer_does_not_need_app_header(
+        self, client: TestClient, make_user: Callable[..., User]
+    ) -> None:
+        make_user(email="lucas@umj.edu.br")
+
+        response = client.post(f"{ME}/aceite-termos", headers=login(client, "lucas@umj.edu.br"))
+
+        assert response.status_code == 200
+
+    def test_logout_clears_cookie(self, browser: TestClient) -> None:
+        response = browser.post("/api/v1/auth/logout")
+
+        assert response.status_code == 204
+        assert f'{SESSION_COOKIE}=""' in response.headers["set-cookie"]
+        assert browser.get(ME).status_code == 401
 
 
 def test_login_is_rate_limited(settings: Settings, db_session: Session) -> None:

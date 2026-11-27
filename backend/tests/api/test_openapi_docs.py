@@ -25,6 +25,7 @@ PUBLIC_OPERATIONS = {
     "GET /api/v1/health",
     "POST /api/v1/auth/cadastro",
     "POST /api/v1/auth/login",
+    "POST /api/v1/auth/logout",
     "GET /api/v1/config/regras",
     "GET /api/v1/reservas/comprovante/{codigo}",
 }

@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 
 from app.api.dependencies import AuthServiceDep, CurrentUserDep, UserServiceDep
+from app.api.session_cookie import clear_session_cookie, set_session_cookie
 from app.core.rate_limit import LOGIN_LIMIT, SIGNUP_LIMIT, limiter
 from app.models.user import User
 from app.schemas.auth import LoginRequest, TokenRead
@@ -51,9 +52,12 @@ def signup(request: Request, data: UserSignup, service: UserServiceDep) -> User:
     "/login",
     summary="Entra com e-mail e senha e recebe o token de acesso",
     description=(
-        "Devolve um token Bearer (JWT) válido por `expires_in` segundos e os dados da conta. "
-        "Envie-o no cabeçalho `Authorization: Bearer <token>`. E-mail inexistente e senha "
-        "errada dão a mesma resposta. Limite de 20 tentativas por minuto por IP."
+        "Grava a sessão no cookie `eduspace_sessao` (httpOnly, Secure, SameSite=Strict), que o "
+        "navegador envia sozinho; requisições que alteram dados por cookie precisam do "
+        "cabeçalho `X-Requested-With`. Também devolve o token Bearer (JWT), válido por "
+        "`expires_in` segundos, para clientes da API como o Swagger: envie-o em "
+        "`Authorization: Bearer <token>`. E-mail inexistente e senha errada dão a mesma "
+        "resposta. Limite de 20 tentativas por minuto por IP."
     ),
     response_model=TokenRead,
     responses={
@@ -66,8 +70,25 @@ def signup(request: Request, data: UserSignup, service: UserServiceDep) -> User:
     },
 )
 @limiter.limit(LOGIN_LIMIT)
-def login(request: Request, data: LoginRequest, service: AuthServiceDep) -> TokenRead:  # noqa: ARG001
-    return service.login(data)
+def login(
+    request: Request,  # noqa: ARG001
+    response: Response,
+    data: LoginRequest,
+    service: AuthServiceDep,
+) -> TokenRead:
+    token = service.login(data)
+    set_session_cookie(response, token.access_token, token.expires_in)
+    return token
+
+
+@router.post(
+    "/logout",
+    status_code=204,
+    summary="Sai da conta e apaga o cookie de sessão",
+    description="Não exige sessão: sem cookie, só confirma a saída.",
+)
+def logout(response: Response) -> None:
+    clear_session_cookie(response)
 
 
 @router.get(

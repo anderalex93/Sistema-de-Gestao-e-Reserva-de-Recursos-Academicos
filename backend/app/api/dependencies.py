@@ -7,6 +7,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.api.session_cookie import CSRF_HEADER, SESSION_COOKIE
 from app.core.campus_schedule import CampusSchedule
 from app.core.clock import Clock, SystemClock
 from app.core.config import Settings
@@ -320,13 +321,24 @@ ResourceAdminServiceDep = Annotated[ResourceAdminService, Depends(get_resource_a
 OccupancyServiceDep = Annotated[OccupancyService, Depends(get_occupancy_service)]
 
 
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
 def get_current_user(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     auth: AuthServiceDep,
 ) -> User:
-    if credentials is None:
+    """Bearer para clientes da API (Swagger, testes); cookie httpOnly para o navegador."""
+    if credentials is not None:
+        return auth.user_from_token(credentials.credentials)
+    token = request.cookies.get(SESSION_COOKIE)
+    if token is None:
         raise UnauthorizedError
-    return auth.user_from_token(credentials.credentials)
+    # O cookie vai sozinho em toda requisição: o cabeçalho prova que ela saiu do próprio app.
+    if request.method not in SAFE_METHODS and CSRF_HEADER not in request.headers:
+        raise ForbiddenError("Requisição recusada: ela não partiu do EduSpace.")
+    return auth.user_from_token(token)
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]

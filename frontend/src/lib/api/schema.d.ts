@@ -52,9 +52,29 @@ export interface paths {
     put?: never;
     /**
      * Entra com e-mail e senha e recebe o token de acesso
-     * @description Devolve um token Bearer (JWT) válido por `expires_in` segundos e os dados da conta. Envie-o no cabeçalho `Authorization: Bearer <token>`. E-mail inexistente e senha errada dão a mesma resposta. Limite de 20 tentativas por minuto por IP.
+     * @description Grava a sessão no cookie `eduspace_sessao` (httpOnly, Secure, SameSite=Strict), que o navegador envia sozinho; requisições que alteram dados por cookie precisam do cabeçalho `X-Requested-With`. Também devolve o token Bearer (JWT), válido por `expires_in` segundos, para clientes da API como o Swagger: envie-o em `Authorization: Bearer <token>`. E-mail inexistente e senha errada dão a mesma resposta. Limite de 20 tentativas por minuto por IP.
      */
     post: operations['login_api_v1_auth_login_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/auth/logout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sai da conta e apaga o cookie de sessão
+     * @description Não exige sessão: sem cookie, só confirma a saída.
+     */
+    post: operations['logout_api_v1_auth_logout_post'];
     delete?: never;
     options?: never;
     head?: never;
@@ -2286,6 +2306,24 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ErrorResponse'];
         };
+      };
+    };
+  };
+  logout_api_v1_auth_logout_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
