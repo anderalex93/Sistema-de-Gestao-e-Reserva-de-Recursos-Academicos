@@ -183,6 +183,9 @@ export function BoardTable({ board, now, isOpen, toggle }: BoardViewProps) {
       aria-label="Área do quadro"
       tabIndex={0}
       sx={{
+        // Bloco de contenção dos textos visuallyHidden (absolutos) das células: sem ele, o
+        // overflow não os recorta e as colunas fora da área esticam a página na horizontal.
+        position: 'relative',
         overflow: 'auto',
         maxHeight: 'calc(100vh - 160px)',
         minHeight: 320,
