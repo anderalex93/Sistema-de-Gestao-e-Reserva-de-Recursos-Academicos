@@ -1,0 +1,26 @@
+# Mantém a API do Render acordada no horário do campus: o plano gratuito dorme depois de 15 min
+# sem uso, e a primeira requisição depois disso leva ~50 s.
+#
+# O ping vai no /openapi.json, que não toca o banco: o Neon gratuito tem cota mensal de horas de
+# computação e acorda em menos de 1 s quando alguém usa o sistema de verdade. Só das 07h às 22h de
+# Maceió (UTC-3), ~470 das 750 horas mensais do Render gratuito.
+name: Manter API acordada
+
+on:
+  schedule:
+    - cron: '*/10 10-23 * * *' # 07:00 às 20:50 em Maceió
+    - cron: '*/10 0 * * *' # 21:00 às 21:50 em Maceió
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Acordar a API
+        run: >
+          curl --fail --silent --show-error --output /dev/null
+          --max-time 90 --retry 2 --retry-delay 10
+          https://eduspace-api-m5z9.onrender.com/openapi.json
