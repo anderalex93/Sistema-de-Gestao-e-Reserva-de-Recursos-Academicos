@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.session_cookie import SESSION_COOKIE
 from app.core.enums import ReservationStatus, ResourceType, UserRole
 from app.models.building import Building
 from app.models.reservation import Reservation
@@ -152,6 +153,7 @@ def test_deletion_anonymizes_and_keeps_history_without_identity(
     response = client.post(DELETE, headers=headers, json={"senha": "Senha123"})
 
     assert response.status_code == 204
+    assert f'{SESSION_COOKIE}=""' in response.headers["set-cookie"]
     anonymized = db_session.scalars(select(User).where(User.id == lucas.id)).one()
     db_session.refresh(anonymized)
     assert (anonymized.nome, anonymized.email, anonymized.matricula, anonymized.ativo) == (

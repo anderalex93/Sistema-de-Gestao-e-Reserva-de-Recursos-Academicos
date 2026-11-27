@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 
 from app.api.dependencies import AccountServiceDep, CurrentUserDep
+from app.api.session_cookie import clear_session_cookie
 from app.core.rate_limit import LOGIN_LIMIT, limiter
 from app.models.user import User
 from app.schemas.account import AccountDeletion, MyDataExport
@@ -61,8 +62,11 @@ def export_my_data(user: CurrentUserDep, service: AccountServiceDep) -> MyDataEx
 @limiter.limit(LOGIN_LIMIT)
 def delete_my_account(
     request: Request,  # noqa: ARG001 - exigido pelo limitador
+    response: Response,
     data: AccountDeletion,
     user: CurrentUserDep,
     service: AccountServiceDep,
 ) -> None:
     service.delete(user, data.senha)
+    # A conta desativada já não autentica; apagar o cookie tira o resto da sessão do navegador.
+    clear_session_cookie(response)
