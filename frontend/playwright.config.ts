@@ -5,6 +5,7 @@ import {
   API_URL,
   E2E_ADMIN,
   E2E_DATABASE_URL,
+  E2E_JWT_SECRET,
   WEB_PORT,
   WEB_URL,
 } from './e2e/support/env';
@@ -43,7 +44,7 @@ export default defineConfig({
       env: {
         APP_ENV: 'test',
         DATABASE_URL: E2E_DATABASE_URL,
-        JWT_SECRET: 'e2e-only-secret-never-used-outside-local-tests',
+        JWT_SECRET: E2E_JWT_SECRET,
         ALLOWED_EMAIL_DOMAINS: 'umj.edu.br',
         CORS_ORIGINS: WEB_URL,
         RATE_LIMIT_ENABLED: 'false',

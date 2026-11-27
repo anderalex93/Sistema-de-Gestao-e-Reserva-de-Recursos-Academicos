@@ -14,6 +14,9 @@ export const E2E_ADMIN = {
   senha: 'AdminE2e2026',
 } as const;
 
+/** Segredo do JWT da API do E2E; os scripts do back que rodam no teste precisam do mesmo. */
+export const E2E_JWT_SECRET = 'e2e-only-secret-never-used-outside-local-tests';
+
 /** Pasta do vídeo da demo; definida só pela config `playwright.demo.config.ts`. */
 export const DEMO_VIDEO_DIR = process.env.DEMO_VIDEO_DIR;
 
